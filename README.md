@@ -72,10 +72,11 @@ python scripts/download_models.py
 ```bash
 cd "【6】图像分类部署/【6.3】浏览器Web前端flask部署/flask-sanye"
 cp .env.example .env          # Windows 用 copy；然后编辑 .env 填写密钥、数据库、SMTP 等
+python init_db.py             # 初始化数据库表（支持默认 SQLite 或 .env 中的 MySQL；也可手动导入 schema.sql）
 python app_service.py         # 开发运行，默认端口 8000
 ```
 
-服务器部署可参考同目录下的 `gunicorn_conf.py`、`uwsgi.ini`、`start.sh`。
+`init_db.py` / `schema.sql` 覆盖 `users`、`photos`、`ecode` 三张表（幂等创建，不导入 `app.py` / PyTorch 模型）。服务器部署可参考同目录下的 `gunicorn_conf.py`、`uwsgi.ini`、`start.sh`。
 
 `.env` 配置项（均通过环境变量读取，未配置时使用安全默认值）：
 

@@ -37,27 +37,7 @@ def get_avatar(avatar):
 
 
 
-# 定义全局拦截器,实现自动登录
-@app.before_request
-def before():
-    url = request.url
-    pass_list = ['/login', '/user', '/logout']
-    if url in pass_list or url.endswith('.js') or url.endswith('.css1') or url.endswith('.jpg'):
-        pass
-
-    if session.get('islogin') is None:
-        username = request.cookies.get('username')
-        password = request.cookies.get('password')
-        if username is not None and password is not None:
-            users = Users()
-            result = users.find_by_username(username)
-            if len(result) == 1 and result[0].password == password:
-                session['islogin'] = 'true'
-                session['userid'] = result[0].userid
-                session['username'] = result[0].username
-                session['nickname'] = result[0].nickname
-                session['role'] = result[0].role
-                session['avatar'] = result[0].avatar
+# 已移除基于 cookie 密码哈希的自动登录逻辑（避免 pass-the-hash 风险），登录态仅依赖服务端 session。
 #
 #
 # @app.route('/login_wx', methods=['POST'])

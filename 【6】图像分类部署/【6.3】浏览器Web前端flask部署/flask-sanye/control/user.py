@@ -114,11 +114,10 @@ def login():
             session['nickname'] = result[0].nickname
             session['role'] = result[0].role
 
-            # 将cookie写入浏览器
+            # 登录态仅保存在服务端 session 中，不再把密码哈希写入浏览器 cookie
             response = make_response('login-pass')
-            response.set_cookie('username', username, max_age=7 * 24 * 3600)
-            response.set_cookie('password', password, max_age=7 * 24 * 3600)
-            print('dkfjhs')
+            response.set_cookie('username', username, max_age=7 * 24 * 3600, httponly=True, samesite='Lax')
+            response.delete_cookie('password')
             return response
 
         else:

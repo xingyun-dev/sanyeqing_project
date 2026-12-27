@@ -1,147 +1,113 @@
-> 三叶青图像识别研究总概
+# 三叶青图像识别（产地分类）
 
+基于迁移学习的三叶青块根 / 叶片图像分类项目：从数据集构建、模型训练、精度评估，到 ONNX 转换以及本地终端、Flask Web、微信小程序、PyQt 桌面端、树莓派等多种部署方式的完整记录。
 
-@[TOC](文章目录)
+- 文档站：<https://xingyun-dev.github.io/>
+- 项目文档：[星云文档 · 三叶青图像识别项目](https://xingyun-dev.github.io/docs/三叶青图像识别项目/)
+- 代码仓库：<https://github.com/xingyun-dev/sanyeqing_project>
+- 数据集 / 训练竞赛：<https://www.kaggle.com/competitions/sanyeqing/data>
 
+## 目录结构
 
----
-# 前言
-本系列文章为近期所做项目研究而作的研究介绍。算是我近期所学的一个总结吧, 同时也希望与各位多多交流学习。
+| 目录 | 内容 |
+| --- | --- |
+| 【1】构建图像分类数据集 | 图像采集与整理、可视化、划分训练 / 验证集、统计类别数量 |
+| 【2】模型训练准备 | 训练环境搭建（本地 GPU / Kaggle / 云 GPU）与记录 |
+| 【3】迁移学习模型 | 多种预训练模型的迁移学习训练代码 |
+| 【4】在测试集上评估模型精度 | 测试集评估指标、混淆矩阵、语义特征等 |
+| 【5】可解释性分析、显著性分析 | 可解释性、显著性分析相关代码 |
+| 【6】图像分类部署 | 6.1 ONNX 转换；6.2 本地终端；6.3 Flask Web；6.4 微信小程序；6.5 PyQt 界面 |
+| 【7】树莓派图像分类部署 | 树莓派部署教程与学习笔记 |
+| 【8】相关补充 | 实验记录、SNP 位点筛选及其他辅助脚本 |
+| `model_zheng_path/` | PyTorch 权重存放目录（需从 Release 下载） |
+| `onnx_path/` | ONNX 模型存放目录（需从 Release 下载） |
+| `scripts/download_models.py` | 模型下载与 SHA256 校验脚本 |
+| `kaggle_train.ipynb` | Kaggle 上的训练 Notebook |
 
-文档介绍：[星云文档](https://xingyun-dev.github.io/docs/三叶青图像识别项目/)
-相关代码：[github代码存储](https://github.com/xingyun-dev/sanyeqing_project)
+## 模型下载
 
-链接：[网盘存储](https://pan.baidu.com/s/16-ONjlrGkD3wXFfexYyROA?pwd=rzyy)
-提取码：rzyy 
---来自百度网盘超级会员V5的分享
+模型权重、ONNX 文件及较大的数据文件不再随仓库提交，统一发布在
+[Release v1.0.0-models](https://github.com/xingyun-dev/sanyeqing_project/releases/tag/v1.0.0-models)，
+直链格式：
 
----
+```
+https://github.com/xingyun-dev/sanyeqing_project/releases/download/v1.0.0-models/<文件名>
+```
 
-# 一、整体目录介绍
+一键下载（纯标准库，自动校验 `SHA256SUMS.txt`，并复制到各部署目录）：
 
-> 图像分类部分的研究相关代码和文档目录
-![在这里插入图片描述](https://img-blog.csdnimg.cn/direct/480a58b5f169407a97668013138eee8d.png)
+```bash
+python scripts/download_models.py            # 全部文件
+python scripts/download_models.py model_cpu_97.18.pth model_cpu_97.18.onnx
+python scripts/download_models.py --list     # 查看文件及目标目录
+```
 
+| 文件 | 用途 |
+| --- | --- |
+| `model_cpu_97.18.pth` / `.onnx` | 当前最佳模型（验证集 97.18%），Flask / PyQt 默认使用 |
+| `model_cpu_11.pth` / `.onnx`、`model_cpu_3.pth` / `.onnx` | PyQt 端使用的其他模型 |
+| `model_best_canshu_97.18.pth`、`model_best_canshu_97.07.pth`、`model_bests_97.07.pth`、`mobilenet_v2_sanyeqing_weizhi_6_1_zheng.pth` | 训练过程中保存的权重 |
+| `test_features_data.csv` | 【4】测试集特征数据（原 `data.csv`） |
+| `demo_camera_inference.mp4` | 【6.2】摄像头推理演示视频 |
 
-【1】构建图像分类数据集  ； 主要存放图像采集与整理、可视化采集图像、划分训练集验证集、统计各类别图像数量
+## 快速开始
 
-【2】模型训练准备   ； 主要介绍在开始训练模型前所做的一些准备，例如训练环境的搭建、安排、记录等
+```bash
+git clone https://github.com/xingyun-dev/sanyeqing_project.git
+cd sanyeqing_project
+pip install -r requirements.txt
+python scripts/download_models.py
+```
 
-【3】迁移学习模型  ；因为基于本人也是初次尝试做深度学习的实验，没有什么能力去优化模型结构和调整模型，故为了省时间直接采用迁移学习，其中我尝试了许多模型，也隐约有点训练模型的体会
+### 1. 训练
 
-【4】在测试集上评估模型精度   ； 训练得到模型后，为了查看模型的泛化能力，故在测试集上通过各种评估指标评估模型的精度
+在 Kaggle 或本地 GPU 环境中运行 `kaggle_train.ipynb`，或参考【3】迁移学习模型中的各模型 Notebook。
 
-【5】可解释性分析、显著性分析  ；存放训练后模型可解释性分析、显著性分析的相关代码（暂无）
+### 2. ONNX 推理
 
-【6】图像分类部署   ；  存放将模型部署的方法的相关文档：本地部署、web部署、微信小程序部署、qt界面化部署。
+下载 `onnx_path/*.onnx` 后，运行【6.2】本地终端部署目录中的 Notebook（单张图像、摄像头 / 视频）。依赖 `onnxruntime`、`opencv-python`、`numpy`。
 
-【7】树莓派图像分类部署   ；  存放用树莓派将模型部署的教程以及相关的树莓派学习笔记
+### 3. Flask Web 部署
 
-【8】相关补充  ； 存放有关此项目的一些补充，有实验记录、最终产出、后续安排以及SNP相关等
+```bash
+cd "【6】图像分类部署/【6.3】浏览器Web前端flask部署/flask-sanye"
+cp .env.example .env          # Windows 用 copy；然后编辑 .env 填写密钥、数据库、SMTP 等
+python app_service.py         # 开发运行，默认端口 8000
+```
 
+服务器部署可参考同目录下的 `gunicorn_conf.py`、`uwsgi.ini`、`start.sh`。
 
-**kaggle_jupyter**  ；  存放一些在kaggle上训练的notebook
+`.env` 配置项（均通过环境变量读取，未配置时使用安全默认值）：
 
-**model_zheng_path** ;   存放训练得到的一些.pth模型文件
+| 变量 | 说明 |
+| --- | --- |
+| `SECRET_KEY` / `JWT_SECRET_KEY` | 会话与 JWT 密钥；多进程部署须固定，缺省为每次启动随机生成 |
+| `DATABASE_URL` | SQLAlchemy 连接串，缺省 `sqlite:///sanyeqing.db`；MySQL 例：`mysql+pymysql://user:pass@localhost:3306/sanye_qing?charset=utf8mb4` |
+| `CORS_ORIGINS` | 允许的跨域来源，逗号分隔，缺省 `*` |
+| `SMTP_HOST` / `SMTP_USER` / `SMTP_PASSWORD` | 邮箱验证码发送账号（QQ 邮箱使用 SMTP 授权码） |
 
-**onnx_path**   ； 存放转化得到的onnx模型文件
+上传接口限制单次请求 16MB，图片扩展名仅允许 `jpg / jpeg / png / bmp / webp`。**请勿将 `.env` 提交到仓库。**
 
-**kaggle_train.ipynb**  ；  是一个在kaggle上训练模型的notebook
+### 4. 其他端
 
-**README.md** ；  是三叶青图像识别项目研究的简介文档
-# 二、前期安排
+- 微信小程序：`【6.4】微信小程序部署/`（uniapp 工程，需自行配置后端地址）
+- PyQt 桌面端：`【6.5】使用pyqt界面化部署/qt-sanyeqing_1.0.0/`，按目录内 README 放置模型后运行 `CIFAR10_main.py`；打包后的 exe 超过 100MB，需自行用 PyInstaller 生成
 
-> 参考文章、视频等教程如下：
+## 系列文章（CSDN）
 
-[合集·两天搞定人工智能毕业设计之【图像分类】](https://space.bilibili.com/1900783/channel/collectiondetail?sid=606800)
+- [【1】构建图像分类数据集](https://blog.csdn.net/2301_78630677/article/details/139665990)
+- [【2】模型训练准备](https://blog.csdn.net/2301_78630677/article/details/139666026)
+- [【3】迁移学习模型](https://blog.csdn.net/2301_78630677/article/details/139666046)
+- [【4】在测试集上评估模型精度](https://blog.csdn.net/2301_78630677/article/details/139666057)
+- [【6】图像分类部署](https://blog.csdn.net/2301_78630677/article/details/139666078)
+- [【7】树莓派图像分类部署](https://blog.csdn.net/2301_78630677/article/details/139666087)
+- [【8】相关补充](https://blog.csdn.net/2301_78630677/article/details/139666097)
 
+## 参考资料
 
-[树莓派快速上手说明](https://doc.itprojects.cn/0007.zhishi.raspberrypi/02.doc/index.html#/README)
+- 同济子豪兄：[合集·两天搞定人工智能毕业设计之【图像分类】](https://space.bilibili.com/1900783/channel/collectiondetail?sid=606800)
+- [树莓派快速上手说明](https://doc.itprojects.cn/0007.zhishi.raspberrypi/02.doc/index.html#/README)
 
-[Python+树莓派+Linux 快速上手](https://www.bilibili.com/video/BV1vK411U7Br?p=4&vd_source=e34f9443a7e5ae37b9a8faac238fc132)；
+## 许可证
 
-[树莓派教程十分钟玩转系列入门篇](https://www.bilibili.com/video/BV16U4y1879Q/?spm_id_from=333.337)
-
-.....
-主要是上面这些，其余更多也不记得了
-
-# 三、构建图像分类数据集
-
-> 【1】构建图像分类数据集  ； 主要存放图像采集与整理、可视化采集图像、划分训练集验证集、统计各类别图像数量
-
-![在这里插入图片描述](https://img-blog.csdnimg.cn/direct/2715ae99544943c8a93a1ce735595a65.png)
-
-参考我的另一篇文章 [【1】构建图像分类数据集](https://blog.csdn.net/2301_78630677/article/details/139665990) 
-
-
-# 四、模型训练准备
-
-> 构建完图像分类数据集后，就要开始训练我们的模型了，深度学习模型训练需要大量计算资源，也就是GPU。
-可以在本地机器上使用GPU（如果有的话），或者在云服务上租用GPU资源。此外，还有专门为深度学习训练提供的服务，如Google的Colab和Kaggle。
-
-
-参考我的另一篇文章 [【2】模型训练准备](https://blog.csdn.net/2301_78630677/article/details/139666026)
-
-
-
-# 五、迁移学习模型
-
-> 主要简述一下训练代码,主要是运用迁移学习的方法，将预训练模型在自定义的数据集上进行训练。
-
-kaggle上临时发布的竞赛  [https://www.kaggle.com/competitions/sanyeqing/data](https://www.kaggle.com/competitions/sanyeqing/data)
-
-参考我的另一篇文章 [【3】迁移学习模型](https://blog.csdn.net/2301_78630677/article/details/139666046)
-
-# 六、在测试集上评估模型精度
-
-> 将训练好的模型应用在测试集上，评估模型的效果
-
-![在这里插入图片描述](https://img-blog.csdnimg.cn/direct/5e598c6c5eb94d5d91d7c1f00f98174f.png)
-
-参考我的另一篇文章 [【4】在测试集上评估模型精度](https://blog.csdn.net/2301_78630677/article/details/139666057)
-
-# 七、可解释性分析、显著性分析
-> 推荐B站up主同济子豪兄的[合集·两天搞定人工智能毕业设计之【图像分类】](https://www.bilibili.com/video/BV1JG4y1s74x/?spm_id_from=333.999.0.0)  
-
-
-# 八、图像分类部署
-
-> 包括将训练好的模型部署在本地终端、web端、小程序上、qt界面化。
-
- 参考我的另一篇文章 [【6】图像分类部署](https://blog.csdn.net/2301_78630677/article/details/139666078)
-
-
-该文主要介绍了如何将pytorch模型转为ONNX模型文件以及如何将图像识别模型部署，包括部署在本地、部署在web网页、小程序、qt界面部署。
-![在这里插入图片描述](https://img-blog.csdnimg.cn/direct/6fd5512fcefe4c54b4cf5571552048dd.png)
-# 九、树莓派部署
-
->参考我的另一篇文章[【7】树莓派图像分类部署](https://blog.csdn.net/2301_78630677/article/details/139666087)
-
-该文主要记录了我学习树莓派时的笔记，包括对树莓派的认识和组装、树莓派的运行和VNC远程连接、摄像头模块的使用、以及最后的使用yolov5来对象棋进行识别等。
-（尝试了以下租用GPU 进行训练，不得不说与之前使用kaggle平台相比，还是氪金玩家比较爽。省去了配置环境的麻烦）
-另外，也是因为目前暂时没有yolo的三叶青标记数据，所以数据是从其它教程中找过来的。
-
-
-
-# 十、相关补充
-
-> 存放一些有关这个项目研究的补充。
-
-![在这里插入图片描述](https://img-blog.csdnimg.cn/direct/34d9d7503c444ddd804ce692db4c8203.png)
-参考我的另一篇文章 [【8】相关补充](https://blog.csdn.net/2301_78630677/article/details/139666097)
-
-该文主要介绍了关于进行的这个项目除了步骤方法的一些补充，包括实验记录、有关SNP位点筛选、阶段总结、后续安排等，
-
----
-
-# 总结
-
-本文主要介绍了近期来做的一个项目，这个项目可以说是从寒假就开始准备了，从最开始的SNP位点筛选到后面的图像识别模型训练，再到之后的上传实验结果、答辩等流程，差不多历时四个月吧。期间也是陆陆续续、磕磕碰碰，总之也就是一点一点的做下去。最后虽然还是有不少要继续完善、也就是和我最初预期的结果有所差距，也就是没做完，但怎么说大体的流程还是走下来了（我真棒）。
-
-此时在写这个项目笔记的我，回望一下，发现累是真累啊，身累心累。（我当初怎么会想着做这个啊，只能说脑子gg了，哎，哎，哎），但是这个项目进行到现在这个阶段，不管说什么，也要继续下去，努力做好吧！
-
-嗯，那之后我要
-。。。![在这里插入图片描述](https://i-blog.csdnimg.cn/direct/f6ef73f58dd64b149c13341c8074c333.png)
-
-
-2024/7/4
+[MIT](LICENSE) © 2024-2026 xingyun-dev

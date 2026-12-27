@@ -1,3 +1,4 @@
+from config import safe_name
 import base64
 import io
 import os
@@ -90,7 +91,7 @@ def insert_photos():
 
         # 打开图片
         image = Image.open(image_stream)
-        thumbname = time.strftime(predict + "-%Y%m%d_%H%M%S-" + str(session.get('nickname')) + ".png")
+        thumbname = time.strftime(safe_name(predict) + "-%Y%m%d_%H%M%S-" + safe_name(session.get('nickname')) + ".png")
         # 保存缩略图到文件
         image.save('./static/sanyeqing_uploads/' + thumbname, format='png')
         compress_image('./static/sanyeqing_uploads/' + thumbname, './static/sanyeqing_uploads/' + thumbname, 300)

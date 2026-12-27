@@ -1,0 +1,23 @@
+# 训练 / 推理
+torch
+torchvision
+onnxruntime
+numpy
+pandas
+pillow
+opencv-python
+tqdm
+requests
+
+# Flask Web 部署
+flask
+flask-cors
+flask-sqlalchemy
+flask-jwt-extended
+sqlalchemy
+pymysql
+python-dotenv
+gunicorn; sys_platform != "win32"
+
+# PyQt 桌面端
+PyQt6

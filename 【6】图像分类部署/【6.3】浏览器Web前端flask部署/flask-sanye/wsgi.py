@@ -95,4 +95,6 @@ from control.imageclassify import *
 app.register_blueprint(classify)
 
 
-app.run()
+
+if __name__ == '__main__':
+    app.run()

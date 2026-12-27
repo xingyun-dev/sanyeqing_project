@@ -1,7 +1,8 @@
+import os
 from sqlalchemy import create_engine
 
 # 创建数据库引擎
-engine = create_engine('mysql+pymysql://root:***REDACTED***@localhost:3306/sanye_qing?charset=utf8')
+engine = create_engine(os.getenv('DATABASE_URL', 'sqlite:///sanyeqing.db'))
 
 # 尝试连接到数据库
 try:

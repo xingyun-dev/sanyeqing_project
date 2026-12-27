@@ -11,7 +11,7 @@
 	<view id="developerView">
 	    <view class="developerItemView">
 	        <view>开发者邮箱</view>
-	        <view>***REDACTED***@qq.com</view>
+	        <view>https://github.com/xingyun-dev</view>
 	    </view>
 		<view class="developerItemView">
 		    <view>GitHub</view>

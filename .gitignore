@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE / 系统文件
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 密钥与本地配置
+.env
+.env.*
+!.env.example
+*.pid
+*.log
+
+# 本地数据库
+*.db
+*.sqlite3
+
+# 模型权重与大文件（统一放在 GitHub Release v1.0.0-models）
+*.pth
+*.pt
+*.onnx
+*.mp4
+*.exe
+
+# uniapp 编译产物
+unpackage/
+node_modules/
+
+# Flask 运行时生成的用户数据
+**/static/sanyeqing_uploads/*
+**/static/download/*
+!**/static/sanyeqing_uploads/.gitkeep
+!**/static/download/.gitkeep

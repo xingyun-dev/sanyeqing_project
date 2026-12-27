@@ -65,6 +65,7 @@ class imagecode:
 
 
 # 发送邮件验证码
+from config import SMTP_HOST, SMTP_USER, SMTP_PASSWORD, SMTP_SENDER_NAME
 from smtplib import SMTP_SSL
 from email.mime.text import MIMEText
 from email.header import Header
@@ -73,7 +74,7 @@ from email.header import Header
 # 发送QQ邮箱验证码,参数为收件箱地址和随机生成的验证码
 def send_email(receiver, ecode):
     # 邮箱账号和发件者签名
-    sender = 'wht <***REDACTED***@qq.com>'
+    sender = f'{SMTP_SENDER_NAME} <{SMTP_USER}>'
     # 定义发送邮件的内容,支持HTML标签和CSS样式
     content = f"<br/>欢迎注册 三叶识青，您的邮箱验证码为：<span style='color:red;font-size:20px;'>{ecode}</span>，请在4分钟内填写完成注册，如非本人操作，请忽略此邮件。"
     # 实例化邮件对象,并指定邮件的关键信息。
@@ -83,9 +84,9 @@ def send_email(receiver, ecode):
     message['From'] = sender  # 指定发件人信息
     message['To'] = receiver  # 指定收件人邮箱地址
 
-    smtpObj = SMTP_SSL('smtp.qq.com')  # 建立与QQ邮箱服务器的SSL连接
+    smtpObj = SMTP_SSL(SMTP_HOST)  # 建立与QQ邮箱服务器的SSL连接
     # 通过邮箱账号和获取到的授权码登录邮箱服务器
-    smtpObj.login('***REDACTED***@qq.com', '***REDACTED***')
+    smtpObj.login(SMTP_USER, SMTP_PASSWORD)
     # 指定发件人、收件人和邮件内容
     smtpObj.sendmail(sender, receiver, str(message))
     smtpObj.quit()
